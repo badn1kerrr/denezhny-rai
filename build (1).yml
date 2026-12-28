@@ -1,0 +1,45 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract Android project
+        run: unzip -o denezhny-rai-upload.zip
+
+      - name: Build debug APK
+        working-directory: denezhny-rai
+        run: gradle --no-daemon assembleDebug
+
+      - name: Verify APK
+        run: |
+          test -s denezhny-rai/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh denezhny-rai/app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: denezhny-rai-apk
+          path: denezhny-rai/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
